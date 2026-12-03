@@ -31,6 +31,7 @@ main.shell { padding-bottom: 32px; }
 .brand-mark i::after, .live-icon i { content: ""; height: 9px; width: 9px; border: 1.5px solid currentColor; border-radius: 50%; }
 .top-link { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: .875rem; font-weight: 600; white-space: nowrap; }
 .top-link:hover { color: var(--violet); }
+.top-nav { display: flex; align-items: center; gap: clamp(10px, 3vw, 25px); }
 .icon { display: inline-block; position: relative; flex: none; }
 .icon.phone { width: 12px; height: 17px; border: 1.5px solid currentColor; border-radius: 3px; }
 .icon.phone::after { content: ""; display: block; position: absolute; width: 4px; height: 1.5px; background: currentColor; border-radius: 10px; bottom: 2px; left: 50%; transform: translateX(-50%); }

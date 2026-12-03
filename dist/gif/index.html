@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fb">
+  <title>GIF 工坊 · 生成动态 GIF</title>
+  <link rel="stylesheet" href="/styles.css?v=11">
+  <link rel="stylesheet" href="/gif/studio.css">
+  <script src="/gif/studio.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell top-inner">
+      <a class="brand" href="/gif/" aria-label="GIF 工坊首页"><span class="brand-mark" aria-hidden="true"><i></i></span>GIF 工坊</a>
+      <a class="top-link" href="/">返回实况工坊 <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <h1>生成动态 GIF<span aria-hidden="true">.</span></h1>
+      <p>用 GPT-Image-2.6 Flare 生成循环动图。可以直接描述画面和动作，也可以上传静态参考图。</p>
+    </div>
+    <div class="workspace">
+      <section class="card editor" aria-labelledby="editor-title">
+        <div class="section-title"><h2 id="editor-title">动图设置</h2></div>
+        <form id="gif-form" method="post" action="/api/gifs" enctype="multipart/form-data" autocomplete="off">
+          <fieldset id="settings">
+            <legend class="sr-only">动图设置</legend>
+            <fieldset class="mode-picker">
+              <legend class="sr-only">生成方式</legend>
+              <label><input type="radio" name="mode" value="text" checked><span>文字生成 GIF</span></label>
+              <label><input type="radio" name="mode" value="image"><span>图片生成 GIF</span></label>
+            </fieldset>
+
+            <label class="drop-zone" id="image-picker" for="source-file" hidden>
+              <span class="upload-icon" aria-hidden="true"><i class="icon upload"></i></span>
+              <strong id="picker-label">选择参考图</strong>
+              <input type="file" id="source-file" name="file" aria-label="选择参考图" aria-describedby="upload-hint" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" disabled>
+              <span id="upload-hint">静态 JPG、PNG、WebP，小于 50 MB</span>
+            </label>
+
+            <label class="field" for="prompt">
+              <span>提示词 <small>最多 300 字</small></span>
+              <textarea id="prompt" name="prompt" maxlength="300" rows="3" placeholder="例如，一只橘猫坐在窗台上，慢慢眨眼，尾巴轻轻摇摆。" required></textarea>
+            </label>
+            <div class="output-settings">
+              <label class="field" for="duration">
+                <span>每张播放时长</span>
+                <span class="field-control select-control"><select id="duration" name="duration">
+                  <option value="2">2 秒</option>
+                  <option value="2.5">2.5 秒</option>
+                  <option value="3" selected>3 秒</option>
+                </select></span>
+              </label>
+              <label class="field" for="count">
+                <span>生成数量</span>
+                <span class="field-control select-control"><select id="count" name="count">
+                  <option value="1" selected>1 张</option><option value="2">2 张</option>
+                  <option value="3">3 张</option><option value="4">4 张</option>
+                  <option value="5">5 张</option><option value="6">6 张</option>
+                  <option value="7">7 张</option><option value="8">8 张</option>
+                  <option value="9">9 张</option><option value="10">10 张</option>
+                </select></span>
+              </label>
+            </div>
+            <label class="field" for="openai-key">
+              <span>OpenAI API Key</span>
+              <span class="field-control"><input id="openai-key" type="password" name="openai_key" placeholder="粘贴你的 OpenAI API Key" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="key-hint" required></span>
+            </label>
+            <p class="photo-disclosure" id="key-hint">Key 所属项目需有 GIF 生成权限。提交后清空 Key，并通过本站将提示词和所选图片发送给 OpenAI。生成数量会影响费用，费用计入你的项目。</p>
+          </fieldset>
+          <p class="error" id="error" role="alert" hidden></p>
+          <p class="progress-area" id="progress" role="status" hidden></p>
+          <button class="primary" id="generate" type="submit" disabled>生成 GIF</button>
+          <button class="secondary" id="resume" type="button" hidden>继续查询此任务</button>
+          <noscript><p>请启用 JavaScript 以提交生成任务和查看进度。</p></noscript>
+        </form>
+      </section>
+
+      <section class="card result" aria-labelledby="result-title">
+        <div class="section-title">
+          <h2 id="result-title">动图预览</h2>
+          <span class="status" id="preview-status" aria-live="polite">示例</span>
+        </div>
+        <div class="stage" id="stage" data-view="demo">
+          <div class="photo-frame"><img id="preview" src="/demo.gif" alt="花朵绽放的示例动图"></div>
+          <div class="stage-placeholder" id="placeholder" hidden></div>
+        </div>
+        <div class="result-footer" id="result-actions" hidden>
+          <label class="field" id="item-picker" for="item" hidden>
+            <span>选择动图</span>
+            <span class="field-control select-control"><select id="item"></select></span>
+          </label>
+          <div class="result-actions">
+            <a class="secondary" id="download" download="Animation.gif"><span class="icon download" aria-hidden="true"></span><span id="download-label">下载 GIF</span></a>
+            <a class="secondary" id="bundle" download="Animations.zip" hidden>下载全部 ZIP</a>
+          </div>
+          <p class="preview-notice">下载链接有效期为 30 分钟。</p>
+          <details class="import-guide gif-guide" id="telegram-panel">
+            <summary>添加到 Telegram 贴纸包</summary>
+            <form id="telegram-form" method="post" autocomplete="off">
+              <p>从 <a href="https://t.me/BotFather" target="_blank" rel="noopener">@BotFather</a> 获取你自己的 Bot Token，打开该机器人并向它发送 <code>/start</code>。</p>
+              <fieldset id="pack-fields">
+                <legend class="sr-only">创建 Telegram 贴纸包</legend>
+                <label class="field" for="bot-token">
+                  <span>Telegram Bot Token</span>
+                  <span class="field-control"><input id="bot-token" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="粘贴机器人的 Token" required></span>
+                </label>
+                <label class="field" for="owner-id">
+                  <span>你的 Telegram 用户 ID</span>
+                  <span class="field-control"><input id="owner-id" type="text" inputmode="numeric" pattern="[1-9][0-9]*" placeholder="填写个人数字 ID" required></span>
+                </label>
+                <label class="field" for="pack-title">
+                  <span>贴纸包名称 <small>最多 64 字</small></span>
+                  <span class="field-control"><input id="pack-title" type="text" maxlength="64" value="我的动态贴纸" required></span>
+                </label>
+                <p class="photo-disclosure">点击创建后，本站会使用该 Token，将本批动图上传到 Telegram 创建贴纸包。Token 提交后清空。</p>
+                <button class="secondary" id="create-pack" type="submit">创建 Telegram 贴纸包</button>
+              </fieldset>
+            </form>
+            <p class="result-detail" id="pack-status" role="status" hidden></p>
+            <a class="secondary" id="install-pack" target="_blank" rel="noopener" hidden>在 Telegram 安装贴纸包</a>
+          </details>
+          <details class="import-guide gif-guide">
+            <summary>添加到微信表情</summary>
+            <p>下载当前 GIF，或下载整批 ZIP 并解压。将 GIF 保存到手机相册，在微信的「添加的单个表情」中点「＋」，从相册选择动图。入口和可选文件以微信客户端为准。</p>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
