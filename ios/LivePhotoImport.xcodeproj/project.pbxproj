@@ -1,0 +1,117 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		160000000000000000000001 /* LivePhotoImportApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 160000000000000000000002 /* LivePhotoImportApp.swift */; };
+		160000000000000000000002 /* LivePhotoImportApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivePhotoImportApp.swift; sourceTree = "<group>"; };
+		160000000000000000000003 /* LivePhotoImport.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LivePhotoImport.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		160000000000000000000004 = {
+			isa = PBXGroup;
+			children = (
+				160000000000000000000005 /* LivePhotoImport */,
+				160000000000000000000006 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		160000000000000000000005 /* LivePhotoImport */ = {
+			isa = PBXGroup;
+			children = (
+				160000000000000000000002 /* LivePhotoImportApp.swift */,
+				160000000000000000000012 /* App.xcconfig */,
+			);
+			path = LivePhotoImport;
+			sourceTree = "<group>";
+		};
+		160000000000000000000006 /* Products */ = {
+			isa = PBXGroup;
+			children = (160000000000000000000003 /* LivePhotoImport.app */,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		160000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (160000000000000000000001 /* LivePhotoImportApp.swift in Sources */,);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		160000000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		160000000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		16000000000000000000000A /* LivePhotoImport */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 16000000000000000000000C /* Target configurations */;
+			buildPhases = (
+				160000000000000000000007 /* Sources */,
+				160000000000000000000008 /* Frameworks */,
+				160000000000000000000009 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = LivePhotoImport;
+			productName = LivePhotoImport;
+			productReference = 160000000000000000000003 /* LivePhotoImport.app */;
+			productType = "com.apple.product-type.application";
+		};
+		16000000000000000000000B /* Project object */ = {
+			isa = PBXProject;
+			attributes = { LastUpgradeCheck = 1600; TargetAttributes = { 16000000000000000000000A = { CreatedOnToolsVersion = 16.0; }; }; };
+			buildConfigurationList = 16000000000000000000000D /* Project configurations */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = ("zh-Hans", Base,);
+			mainGroup = 160000000000000000000004;
+			productRefGroup = 160000000000000000000006 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (16000000000000000000000A /* LivePhotoImport */,);
+		};
+		16000000000000000000000C /* Target configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (16000000000000000000000E /* Debug */, 16000000000000000000000F /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		16000000000000000000000D /* Project configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (160000000000000000000010 /* Debug */, 160000000000000000000011 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		16000000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 160000000000000000000012 /* App.xcconfig */;
+			buildSettings = { SWIFT_OPTIMIZATION_LEVEL = "-Onone"; };
+			name = Debug;
+		};
+		16000000000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 160000000000000000000012 /* App.xcconfig */;
+			buildSettings = {};
+			name = Release;
+		};
+		160000000000000000000010 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {};
+			name = Debug;
+		};
+		160000000000000000000011 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {};
+			name = Release;
+		};
+		160000000000000000000012 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
+	};
+	rootObject = 16000000000000000000000B /* Project object */;
+}

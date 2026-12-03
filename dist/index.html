@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fb">
+  <meta name="description" content="将动态 GIF 或视频中的 2–3 秒动作制作成可导入 Apple 照片的实况照片。">
+  <title>实况工坊 · Live Photo 制作工具</title>
+  <link rel="stylesheet" href="/styles.css?v=5">
+  <script src="/app.js?v=5" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="shell top-inner">
+      <a class="brand" href="/" aria-label="实况工坊首页"><span class="brand-mark" aria-hidden="true"><i></i></span><span>实况工坊</span></a>
+      <a class="top-link" href="#iphone-help"><span class="icon phone" aria-hidden="true"></span> 保存到 iPhone</a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="intro">
+      <h1>制作实况照片<span aria-hidden="true">.</span></h1>
+      <p>从动态 GIF 或视频中选取 2–3 秒，保留素材里的真实动作。</p>
+    </div>
+
+    <div class="workspace">
+      <section class="card editor" aria-labelledby="editor-title">
+        <div class="section-title">
+          <h2 id="editor-title">素材与设置</h2>
+          <button type="button" class="text-button sample-button" id="sample-button">试用示例</button>
+        </div>
+        <form id="editor-form">
+          <label class="drop-zone" id="drop-zone" for="source-file">
+            <span class="upload-icon" aria-hidden="true"><i class="icon upload"></i></span>
+            <span id="picker-label" aria-hidden="true">选择文件</span>
+            <input type="file" id="source-file" name="file" aria-label="选择文件" aria-describedby="upload-hint" accept="image/gif,video/*,.gif,.mov,.mp4,.m4v,.webm,.mkv,.avi,.mpeg,.mpg,.3gp">
+            <span class="drop-instruction">或将文件拖到这里</span>
+            <span id="upload-hint">动态 GIF、视频 · 最大 100 MB</span>
+          </label>
+
+          <div class="selected-file" id="selected-file" hidden>
+            <div class="file-type" id="file-type" aria-hidden="true"></div>
+            <div class="file-info">
+              <strong id="file-name"></strong>
+              <span id="file-detail"></span>
+            </div>
+            <button type="button" class="remove-button" id="remove-file" aria-label="移除素材">×</button>
+          </div>
+
+          <div class="settings">
+            <label class="field">
+              <span>实况时长</span>
+              <span class="field-control"><input id="duration" type="number" name="duration" value="3" min="2" max="3" step="0.1" inputmode="decimal" required><span class="unit" aria-hidden="true">秒</span></span>
+            </label>
+            <label class="field" id="start-setting">
+              <span>起始时间</span>
+              <span class="field-control"><input id="start" type="number" name="start" value="0" min="0" step="0.1" inputmode="decimal" required><span class="unit" aria-hidden="true">秒</span></span>
+            </label>
+            <label class="field cover-setting" id="cover-setting" hidden>
+              <span>封面时间 <small>从片段起点算起</small></span>
+              <span class="field-control"><input id="cover" type="number" name="cover" min="0" max="3" step="0.1" inputmode="decimal" placeholder="自动选取片段中间"><span class="unit" aria-hidden="true">秒</span></span>
+            </label>
+          </div>
+
+          <label class="audio-setting" id="audio-setting" hidden><input type="checkbox" id="keep-audio" checked><span>保留视频原声</span></label>
+
+          <div class="progress-area" id="progress-area" hidden>
+            <progress id="progress" max="100" aria-label="转换进度"></progress>
+            <span id="progress-label"></span>
+          </div>
+          <p class="error" id="error" role="alert" hidden></p>
+          <button type="submit" class="primary" id="convert-button" disabled><span class="live-icon" aria-hidden="true"><i></i></span><span>生成实况照片</span></button>
+          <p class="editor-note" id="editor-note">短于所选时长的片段会循环播放。</p>
+        </form>
+      </section>
+
+      <section class="card result" aria-labelledby="result-title">
+        <div class="section-title">
+          <h2 id="result-title">效果预览</h2>
+          <span class="status" id="preview-status" aria-live="polite">示例</span>
+        </div>
+        <div class="stage" id="stage" data-view="demo">
+          <div id="photo-frame" class="photo-frame"><img id="preview-image" src="/demo.gif" alt="花朵绽放的示例动图"></div>
+          <video id="preview-video" playsinline controls preload="auto" hidden></video>
+          <div class="stage-placeholder" id="stage-placeholder" hidden>
+            <span class="live-icon" aria-hidden="true"><i></i></span>
+            <span id="placeholder-text"></span>
+            <button type="submit" form="editor-form" class="secondary" id="preview-convert" hidden>生成后预览</button>
+          </div>
+          <div class="stage-caption" id="stage-caption"><span class="live-icon" aria-hidden="true"><i></i></span> LIVE PHOTO</div>
+        </div>
+        <div id="preview-actions" class="preview-actions" hidden>
+          <button type="button" class="text-button" id="play-result" hidden><span id="play-label"></span></button>
+          <button type="button" class="text-button" id="motion-preview-switch" hidden></button>
+        </div>
+        <p class="preview-notice" id="preview-notice" aria-live="polite" hidden></p>
+        <div class="result-footer">
+          <p class="result-detail" id="result-detail" aria-live="polite">选择自己的素材，或试用这段花朵绽放的动图。</p>
+          <div class="result-actions" id="result-actions" hidden>
+            <a class="secondary" id="download" download="LivePhoto.zip" href="#" hidden><span class="icon download" aria-hidden="true"></span>下载实况文件</a>
+          </div>
+        </div>
+      </section>
+    </div>
+    
+    <section class="import-card" id="iphone-help" aria-labelledby="iphone-title">
+      <div class="phone-tile" aria-hidden="true"><span class="icon phone"></span></div>
+      <div class="import-content">
+        <h2 id="iphone-title">保存到 iPhone 相册</h2>
+        <p>下载并解压实况文件，将 JPG 和 MOV 一起导入「照片」。长按带「实况」标志的照片即可播放。</p>
+        <details class="import-guide"><summary>查看导入步骤</summary>
+          <ul>
+            <li><strong>只用 iPhone</strong> · 安装 <a href="https://apps.apple.com/cn/app/scripting/id6479691128">Scripting</a>（iOS 17 起）。新建脚本，把<a href="/ios-import-script.txt" target="_blank" rel="noopener">导入脚本</a>复制到 <code>index.tsx</code> 并运行。选择同名的 JPG 和 MOV，授权存入「照片」。已有实况长按无法播放时，也可只选 MOV 重新生成。</li>
+            <li><strong>通过 Mac</strong> · 将两个文件一起拖入「照片」，确认显示为一张实况照片，再通过 iCloud 照片同步到 iPhone。</li>
+            <li><strong>原生 iPhone 导入器</strong> · 用 Xcode 将<a href="/ios-importer.zip" download>导入器</a>安装到 iPhone，再选中两个文件存入「照片」。</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
