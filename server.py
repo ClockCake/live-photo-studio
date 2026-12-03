@@ -21,7 +21,10 @@ from starlette.responses import FileResponse, JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from bailian_video import PhotoVideoError, generate_video
 from converter import ConversionError, convert
+from openai_animation import AnimationError, generate_animation
+from photo_input import MAX_MOTION_LENGTH, PhotoInputError
 
 
 ROOT = Path(__file__).resolve().parent
@@ -38,6 +41,8 @@ RESULT_FILES = {
     "preview.mp4": ("video/mp4", False),
     "preview.gif": ("image/gif", False),
     "LivePhoto.zip": ("application/zip", True),
+    "Animation.gif": ("image/gif", True),
+    "Generated.mp4": ("video/mp4", True),
 }
 log = logging.getLogger("uvicorn.error")
 
@@ -115,7 +120,17 @@ def write_preview(movie, output, options):
         output.unlink(missing_ok=True)
 
 
-def process_job(source, destination, options):
+def process_job(source, destination, options, motion_prompt=None, photo_mode="gif", user_api_key=None):
+    if photo_mode == "video":
+        generated_video = destination / "Generated.mp4"
+        generate_video(source, generated_video, duration=options["duration"], motion=motion_prompt, user_api_key=user_api_key)
+        options = {**options, "original_photo": source, "mute": True, "prefer_video_copy": True}
+        source = generated_video
+    elif motion_prompt is not None:
+        animation = destination / "Animation.gif"
+        generate_animation(source, animation, duration=options["duration"], motion=motion_prompt)
+        options = {**options, "original_photo": source}
+        source = animation
     info = convert(source, destination, **options)
     movie = destination / "LivePhoto.mov"
     with ZipFile(destination / "LivePhoto.zip", "w", compression=ZIP_STORED) as archive:
@@ -125,21 +140,22 @@ def process_job(source, destination, options):
         "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy", "-map_metadata", "-1",
         "-movflags", "+faststart",
     ])
-    write_preview(movie, destination / "preview.gif", [
-        "-filter_complex_threads", "2", "-filter_complex",
-        "[0:v:0]fps=12:round=up,scale=360:360:force_original_aspect_ratio=decrease:"
-        "force_divisible_by=2,split[frames][colors];"
-        "[colors]palettegen=max_colors=128[palette];"
-        "[frames][palette]paletteuse=dither=bayer[animation]",
-        "-map", "[animation]", "-an", "-loop", "0",
-    ])
+    if photo_mode != "video":
+        write_preview(movie, destination / "preview.gif", [
+            "-filter_complex_threads", "2", "-filter_complex",
+            "[0:v:0]fps=12:round=up,scale=360:360:force_original_aspect_ratio=decrease:"
+            "force_divisible_by=2,split[frames][colors];"
+            "[colors]palettegen=max_colors=128[palette];"
+            "[frames][palette]paletteuse=dither=bayer[animation]",
+            "-map", "[animation]", "-an", "-loop", "0",
+        ])
     return info
 
 
-def finish_job(root, job_id, work, options):
+def finish_job(root, job_id, work, options, motion_prompt, photo_mode, user_api_key):
     destination = work / "result"
     destination.mkdir()
-    info = process_job(work / "input", destination, options)
+    info = process_job(work / "input", destination, options, motion_prompt, photo_mode, user_api_key)
     base = f"/api/results/{job_id}"
     data = {
         **info,
@@ -152,15 +168,23 @@ def finish_job(root, job_id, work, options):
         data["preview_url"] = f"{base}/preview.mp4"
     if (destination / "preview.gif").is_file():
         data["motion_preview_url"] = f"{base}/preview.gif"
+    if (destination / "Animation.gif").is_file():
+        data["animation_url"] = f"{base}/Animation.gif"
+    if (destination / "Generated.mp4").is_file():
+        data["generated_video_url"] = f"{base}/Generated.mp4"
     destination.rename(root / job_id)
     return data
 
 
-async def run_job(state, job_id, work, options):
+async def run_job(state, job_id, work, options, motion_prompt, photo_mode, user_api_key):
     job = state.jobs[job_id]
     try:
-        job.body = await asyncio.to_thread(finish_job, state.results, job_id, work, options)
+        job.body = await asyncio.to_thread(
+            finish_job, state.results, job_id, work, options, motion_prompt, photo_mode, user_api_key,
+        )
         job.status = 200
+    except (AnimationError, PhotoVideoError, PhotoInputError) as exc:
+        job.status, job.body = exc.status_code, {"error": str(exc)}
     except ConversionError as exc:
         job.status, job.body = 422, {"error": str(exc)}
     except Exception as exc:
@@ -209,10 +233,10 @@ async def convert_upload(request):
     work = None
     task = None
     try:
-        async with bounded.form(max_files=1, max_fields=5, max_part_size=1024) as form:
+        async with bounded.form(max_files=1, max_fields=7, max_part_size=2048) as form:
             upload = form.get("file")
             if not isinstance(upload, UploadFile) or not upload.size:
-                return error("请选择一个有动画的 GIF 或一段视频。", 400)
+                return error("请选择照片、动态 GIF 或视频。", 400)
             if upload.size > MAX_UPLOAD:
                 return error(TOO_LARGE, 413)
             duration = parse_number(form, "duration", 3, 2, 3, "播放时长")
@@ -222,6 +246,27 @@ async def convert_upload(request):
                 "cover": parse_number(form, "cover", None, 0, duration, "封面时间"),
                 "mute": form.get("mute") == "1",
             }
+            # 仅在用户选择对应的付费服务后发送照片，普通视频和 GIF 在本地转换。
+            animate = form.get("animate", "")
+            if animate not in ("", "0", "1", "video", "video-personal"):
+                return error("请选择有效的照片生成方式。", 422)
+            # 单独标记个人付费模式，避免缺少密钥时意外使用站点余额。
+            user_api_key = None
+            if animate == "video-personal":
+                values = form.getlist("bailian_key")
+                if len(values) != 1 or not isinstance(values[0], str) or not values[0].strip():
+                    return error("请填写本次使用的北京地域百炼 API Key。", 422)
+                user_api_key = values[0].strip()
+            elif "bailian_key" in form:
+                return error("个人百炼 API Key 仅用于本次万相视频生成。", 422)
+            photo_mode = "video" if animate in ("video", "video-personal") else "gif"
+            motion_prompt = None
+            if animate == "1" or photo_mode == "video":
+                motion_prompt = form.get("motion_prompt", "")
+                if not isinstance(motion_prompt, str) or len(motion_prompt) > MAX_MOTION_LENGTH:
+                    return error(f"动作描述最多 {MAX_MOTION_LENGTH} 字。", 422)
+                if options["start"] != 0:
+                    return error("静态照片生成动画时，起始时间应为 0。", 422)
             work = Path(tempfile.mkdtemp(prefix="incoming-", dir=state.results))
             # Identify the upload by content. Never use a client filename as a local path.
             with (work / "input").open("wb") as destination:
@@ -230,7 +275,7 @@ async def convert_upload(request):
         job_id = uuid.uuid4().hex
         job = Job({"status": "processing", "status_url": f"/api/jobs/{job_id}"})
         state.jobs[job_id] = job
-        task = asyncio.create_task(run_job(state, job_id, work, options))
+        task = asyncio.create_task(run_job(state, job_id, work, options, motion_prompt, photo_mode, user_api_key))
         state.tasks.add(task)
         task.add_done_callback(state.tasks.discard)
     except HTTPException as exc:

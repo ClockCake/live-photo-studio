@@ -1,5 +1,7 @@
 .git
 .openai
 .venv
+.env
+.env.*
 __pycache__
 ios/**/xcuserdata

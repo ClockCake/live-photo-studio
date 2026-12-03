@@ -8,7 +8,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
-COPY --chown=studio:studio server.py converter.py ./
+COPY --chown=studio:studio server.py converter.py photo_input.py openai_animation.py bailian_video.py ./
 COPY --chown=studio:studio dist ./dist
 COPY --chown=studio:studio ios ./ios
 

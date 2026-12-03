@@ -1,5 +1,7 @@
 __pycache__/
 .venv/
+.env
+.env.*
 .DS_Store
 DerivedData/
 xcuserdata/

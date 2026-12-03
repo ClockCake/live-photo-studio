@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f8fb">
-  <meta name="description" content="将动态 GIF 或视频中的 2–3 秒动作制作成可导入 Apple 照片的实况照片。">
+  <meta name="description" content="让照片生成高清动态视频或 GIF，也可从现有 GIF 和视频中选取 2–3 秒，制作可导入 Apple 照片的实况照片。">
   <title>实况工坊 · Live Photo 制作工具</title>
-  <link rel="stylesheet" href="/styles.css?v=5">
-  <script src="/app.js?v=5" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=10">
+  <script src="/app.js?v=11" defer></script>
 </head>
 <body>
   <header class="top">
@@ -20,7 +20,7 @@
   <main class="shell">
     <div class="intro">
       <h1>制作实况照片<span aria-hidden="true">.</span></h1>
-      <p>从动态 GIF 或视频中选取 2–3 秒，保留素材里的真实动作。</p>
+      <p>让一张照片动起来，或从 GIF 和视频中选取 2–3 秒，制作实况照片。</p>
     </div>
 
     <div class="workspace">
@@ -33,10 +33,18 @@
           <label class="drop-zone" id="drop-zone" for="source-file">
             <span class="upload-icon" aria-hidden="true"><i class="icon upload"></i></span>
             <span id="picker-label" aria-hidden="true">选择文件</span>
-            <input type="file" id="source-file" name="file" aria-label="选择文件" aria-describedby="upload-hint" accept="image/gif,video/*,.gif,.mov,.mp4,.m4v,.webm,.mkv,.avi,.mpeg,.mpg,.3gp">
+            <input type="file" id="source-file" name="file" aria-label="选择文件" aria-describedby="upload-hint" accept="image/jpeg,image/png,image/webp,image/gif,video/*,.jpg,.jpeg,.png,.webp,.gif,.mov,.mp4,.m4v,.webm,.mkv,.avi,.mpeg,.mpg,.3gp">
             <span class="drop-instruction">或将文件拖到这里</span>
-            <span id="upload-hint">动态 GIF、视频 · 最大 100 MB</span>
+            <span id="upload-hint">JPG、PNG、静态 WebP 照片<br>动态 GIF 或视频最大 100 MB</span>
           </label>
+
+          <div id="bailian-key-settings">
+            <label class="field" for="bailian-key">
+              <span>百炼 API Key <small>静态照片生成视频时选填</small></span>
+              <span class="field-control"><input type="password" id="bailian-key" placeholder="在这里粘贴北京地域的百炼 Key" autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="bailian-key-hint"></span>
+            </label>
+            <p class="photo-disclosure" id="bailian-key-hint">填写后用你的百炼账户支付本次生成费用，提交后清空。留空使用本站配置的 Key。<a href="https://help.aliyun.com/zh/model-studio/get-api-key" target="_blank" rel="noopener">获取百炼 API Key</a></p>
+          </div>
 
           <div class="selected-file" id="selected-file" hidden>
             <div class="file-type" id="file-type" aria-hidden="true"></div>
@@ -57,12 +65,30 @@
               <span class="field-control"><input id="start" type="number" name="start" value="0" min="0" step="0.1" inputmode="decimal" required><span class="unit" aria-hidden="true">秒</span></span>
             </label>
             <label class="field cover-setting" id="cover-setting" hidden>
-              <span>封面时间 <small>从片段起点算起</small></span>
+              <span>封面时间 <small id="cover-hint">从片段起点算起</small></span>
               <span class="field-control"><input id="cover" type="number" name="cover" min="0" max="3" step="0.1" inputmode="decimal" placeholder="自动选取片段中间"><span class="unit" aria-hidden="true">秒</span></span>
             </label>
           </div>
 
           <label class="audio-setting" id="audio-setting" hidden><input type="checkbox" id="keep-audio" checked><span>保留视频原声</span></label>
+
+          <div id="photo-settings" hidden>
+            <label class="field" for="photo-mode">
+              <span>照片生成方式</span>
+              <span class="field-control select-control">
+                <select id="photo-mode" name="animate" aria-describedby="photo-limits">
+                  <option value="video">高清动态视频 · 百炼万相 1080P</option>
+                  <option value="1">动态 GIF · OpenAI</option>
+                </select>
+              </span>
+            </label>
+            <p class="photo-disclosure" id="photo-limits"></p>
+            <label class="field" for="motion-prompt">
+              <span>动作描述 <small>选填，最多 300 字</small></span>
+              <textarea id="motion-prompt" name="motion_prompt" rows="2" maxlength="300" placeholder="例如，花瓣轻轻摆动，镜头保持静止。"></textarea>
+            </label>
+            <p class="photo-disclosure" id="photo-disclosure"><span id="provider-disclosure"></span> <span id="generation-estimate"></span> <a id="video-pricing" href="https://help.aliyun.com/zh/model-studio/model-pricing" target="_blank" rel="noopener">百炼官方价格</a></p>
+          </div>
 
           <div class="progress-area" id="progress-area" hidden>
             <progress id="progress" max="100" aria-label="转换进度"></progress>
@@ -89,6 +115,21 @@
           </div>
           <div class="stage-caption" id="stage-caption"><span class="live-icon" aria-hidden="true"><i></i></span> LIVE PHOTO</div>
         </div>
+        <section class="clip-editor" id="clip-editor" aria-labelledby="clip-title" hidden>
+          <div class="clip-header">
+            <div class="clip-readout">
+              <h3 id="clip-title">截取片段</h3>
+              <output id="clip-range-label" for="clip-start"></output>
+            </div>
+            <button class="clip-play" type="button" id="clip-play" aria-pressed="false">播放片段</button>
+          </div>
+          <div class="clip-slider">
+            <div class="clip-track" aria-hidden="true"><span class="clip-selection"></span><span class="clip-handle"></span></div>
+            <input type="range" id="clip-start" min="0" max="0" step="0.1" value="0" aria-label="拖动调整片段起点，单位为秒" aria-describedby="clip-range-label clip-source-length">
+          </div>
+          <div class="clip-times"><span>0:00</span><span id="clip-source-length"></span></div>
+          <p class="clip-note" id="clip-loop-note" hidden></p>
+        </section>
         <div id="preview-actions" class="preview-actions" hidden>
           <button type="button" class="text-button" id="play-result" hidden><span id="play-label"></span></button>
           <button type="button" class="text-button" id="motion-preview-switch" hidden></button>
@@ -96,8 +137,11 @@
         <p class="preview-notice" id="preview-notice" aria-live="polite" hidden></p>
         <div class="result-footer">
           <p class="result-detail" id="result-detail" aria-live="polite">选择自己的素材，或试用这段花朵绽放的动图。</p>
+          <button type="button" class="text-button" id="clip-edit-again" hidden>重新截取</button>
           <div class="result-actions" id="result-actions" hidden>
-            <a class="secondary" id="download" download="LivePhoto.zip" href="#" hidden><span class="icon download" aria-hidden="true"></span>下载实况文件</a>
+            <a class="secondary" id="download" download="LivePhoto.zip" href="#" hidden><span class="icon download" aria-hidden="true"></span>下载实况 ZIP</a>
+            <a class="secondary" id="download-animation" download="Animation.gif" hidden><span class="icon download" aria-hidden="true"></span>下载生成的 GIF</a>
+            <a class="secondary" id="download-video" download="Generated.mp4" hidden><span class="icon download" aria-hidden="true"></span>下载完整 MP4</a>
           </div>
         </div>
       </section>
